@@ -1,0 +1,11 @@
+*.jl.*.cov
+*.jl.cov
+*.jl.mem
+/Manifest*.toml
+/docs/Manifest*.toml
+/docs/build/
+/docs/src/assets/tiers.css
+/docs/src/assets/tiers.js
+
+.DS_Store
+.vscode/

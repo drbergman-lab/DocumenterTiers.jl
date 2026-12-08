@@ -1,0 +1,16 @@
+name = "DocumenterTiers"
+uuid = "54fc3e36-1020-4da9-ba54-00810620a75a"
+version = "0.1.0"
+authors = ["Daniel Bergman <danielrbergman@gmail.com> and contributors"]
+
+[compat]
+Documenter = "1"
+Test = "1"
+julia = "1.10"
+
+[extras]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Documenter", "Test"]
