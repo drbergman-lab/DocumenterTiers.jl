@@ -69,7 +69,7 @@ foreach(println, problems)
 ```
 
 !!! tierdev
-    `checkTiers` reads each page line by line. A line that starts with three backticks opens or closes a fenced code block, and lines inside one are skipped, so a page can show tier markup in a code block, as the example in [The three blocks](#The-three-blocks) does. The fence length is not compared: a fence inside a longer fence closes and reopens the outer one, which is harmless as long as the inner code contains no tier block lines.
+    `checkTiers` reads each page line by line. Lines inside a fenced code block are skipped, so a page can show tier markup in a code block, as the example in [The three blocks](#The-three-blocks) does. A fence opens with three or more backticks or tildes and closes on a line of the same character, at least as long, with nothing else on it, so a longer fence can show shorter ones inside it, as that example's four-backtick fence does. A heading is one to six `#` followed by a space, indented at most three spaces; a `#` line in indented code, as inside an admonition, does not start a section.
 
 ## Inside a block
 

@@ -14,6 +14,14 @@ const _BLOCK_TIERS = ("brief", "full", "dev")
 
 const _TIER_BLOCK = r"^!!!\s+tier([a-z]+)"
 
+# A code fence line, once stripped: a run of three or more backticks or tildes (group 1) and
+# the rest of the line (group 2: the info string on an opening fence).
+const _FENCE = r"^(`{3,}|~{3,})(.*)$"
+
+# An ATX heading: up to three spaces of indentation, one to six `#`, then a space, a tab or the
+# end of the line. Four spaces or more is indented code, as inside an admonition.
+const _HEADING = r"^ {0,3}#{1,6}(?:[ \t]|$)"
+
 """
     checkTiers(srcdir; strict = false) -> Vector{String}
 
@@ -22,8 +30,12 @@ Check the tier blocks of every Markdown page under `srcdir` and report each prob
 Walks every `.md` file under `srcdir`, in sorted order. Within a section (a heading starts a
 new one), tier blocks must run `!!! tierbrief`, `!!! tierfull`, `!!! tierdev`; a block of a
 shallower tier after a deeper one is a problem. A `!!! tier…` block with any other name is a
-problem. Lines inside fenced code blocks are skipped. Each problem is emitted with `@warn` and
-returned as a message of the form `"<path>:<line>: <what is wrong>"`.
+problem. Lines inside fenced code blocks are skipped. A fence opens with three or more
+backticks or tildes and closes only on a line of the same character, at least as long, with
+nothing else on it, so a fence of four backticks can show fences of three inside it. A heading
+is an ATX heading: a `#` line indented four spaces or more, as in code inside an admonition,
+does not start a section. Each problem is emitted with `@warn` and returned as a message of the
+form `"<path>:<line>: <what is wrong>"`.
 
 # Arguments
 - `srcdir`: the directory of the Markdown sources, usually `docs/src`.
@@ -73,17 +85,27 @@ end
 # The problems on one page: blocks out of order within a section, unknown tier names.
 function _checkTierOrder(path::AbstractString)
     problems = String[]
-    infence = false
+    fence = nothing         # (character, length) of the open code fence, if any
     section = "(top of file)"
     prev = nothing
     for (n, line) in enumerate(readlines(path))
         s = strip(line)
-        if startswith(s, "```")
-            infence = !infence
+        f = match(_FENCE, s)
+        if fence !== nothing
+            # Only a fence of the same character, at least as long, with nothing after it
+            # closes the block; anything else, shorter fences included, is its content.
+            if f !== nothing && f[1][1] == fence[1] && length(f[1]) >= fence[2] && isempty(f[2])
+                fence = nothing
+            end
             continue
         end
-        infence && continue
-        if startswith(s, "#")
+        # A backtick fence's info string cannot contain a backtick, so a line like that is
+        # inline code, not a fence.
+        if f !== nothing && !(f[1][1] == '`' && occursin('`', f[2]))
+            fence = (f[1][1], length(f[1]))
+            continue
+        end
+        if occursin(_HEADING, line)
             section = strip(lstrip(s, '#'))
             prev = nothing
             continue
