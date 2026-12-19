@@ -112,6 +112,106 @@ const OUT_OF_ORDER = """
         @test quietCheck(srcTree("index.md" => page)) == String[]
     end
 
+    @testset "a longer fence shows shorter fences inside it" begin
+        # The ``` lines are content of the ```` block, so the tier lines between them are too.
+        page = """
+        # Page
+
+        !!! tierfull
+            Long.
+
+        ````markdown
+        ```markdown
+        !!! tierdev
+            Internals.
+
+        !!! tierbrief
+            Short.
+        ```
+        ````
+
+        !!! tierdev
+            Internals.
+        """
+        @test quietCheck(srcTree("index.md" => page)) == String[]
+    end
+
+    @testset "blocks after a nested fence are still checked" begin
+        page = """
+        # Page
+
+        ````markdown
+        ```markdown
+        !!! tierbrief
+            Short.
+        ```
+        ````
+
+        !!! tierfull
+            Long.
+
+        !!! tierbrief
+            Short.
+        """
+        src = srcTree("index.md" => page)
+        path = joinpath(src, "index.md")
+        @test quietCheck(src) == ["$path:13: tierbrief appears after tierfull under \"Page\" — " *
+                                  "tier blocks go shallowest first (brief, full, dev)"]
+    end
+
+    @testset "tilde fences, closed only by tildes" begin
+        page = """
+        # Page
+
+        !!! tierfull
+            Long.
+
+        ~~~markdown
+        !!! tierbrief
+            Short.
+        ```
+        !!! tierbogus
+            Unknown.
+        ~~~
+        """
+        @test quietCheck(srcTree("index.md" => page)) == String[]
+    end
+
+    @testset "inline code of three backticks is not a fence" begin
+        page = """
+        # Page
+
+        ``` `x` ``` is inline code, not a fence.
+
+        !!! tierfull
+            Long.
+
+        !!! tierbrief
+            Short.
+        """
+        problems = quietCheck(srcTree("index.md" => page))
+        @test length(problems) == 1
+        @test occursin(":8: tierbrief appears after tierfull", problems[1])
+    end
+
+    @testset "a # line in indented code is not a heading" begin
+        page = """
+        # Page
+
+        !!! tierfull
+            Long.
+
+            # a comment in indented code, not a heading
+            x = 1
+
+        !!! tierbrief
+            Short.
+        """
+        problems = quietCheck(srcTree("index.md" => page))
+        @test length(problems) == 1
+        @test occursin(":9: tierbrief appears after tierfull under \"Page\"", problems[1])
+    end
+
     @testset "strict throws after reporting every problem" begin
         src = srcTree("a.md" => OUT_OF_ORDER, "b.md" => OUT_OF_ORDER)
         @test_logs (:warn,) (:warn,) @test_throws ErrorException checkTiers(src; strict = true)
